@@ -4,9 +4,10 @@
 import { useEffect, useState } from 'react';
 import axios, { AxiosRequestConfig } from 'axios';
 import { useAuth } from '@/context/AuthContext';
-import { OrdenDeTrabajo } from '@/types';
+import { OrdenDeTrabajo, Proveedor, RazonSocial } from '@/types';
 import AdminOTTable from '@/components/AdminOTTable';
-import Link from 'next/link'; // <-- ASEGÚRATE DE IMPORTAR Link
+import ImageModal from '@/components/ImageModal'; // Importamos el modal
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 const API_URL = 'http://localhost:8000/api';
@@ -18,26 +19,54 @@ export default function AdminOrdenesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Estado para manejar el modal de la imagen
+  const [modalImageUrl, setModalImageUrl] = useState<string | null>(null);
+
+  // Estados para los filtros
+  const [proveedores, setProveedores] = useState<Proveedor[]>([]);
+  const [razonesSociales, setRazonesSociales] = useState<RazonSocial[]>([]);
+  const [filters, setFilters] = useState({
+    proveedorId: '',
+    razonSocialId: '',
+    estado: '',
+  });
+
   useEffect(() => {
-    const fetchOrdenes = async () => {
+    const fetchData = async () => {
       if (!token) return;
+      setLoading(true);
       try {
-        setLoading(true);
         const config = { headers: { Authorization: `Bearer ${token}` } };
-        const response = await axios.get(`${API_URL}/ots/all`, config);
-        const ordenesConProveedor = response.data.ots.map((ot: OrdenDeTrabajo) => ({
-            ...ot,
-            proveedorId: ot.proveedorId || { _id: '', nombre: 'No asignado' }
-        }));
-        setOrdenes(ordenesConProveedor);
+        
+        const params = new URLSearchParams();
+        if (filters.proveedorId) params.append('proveedorId', filters.proveedorId);
+        if (filters.razonSocialId) params.append('razonSocialId', filters.razonSocialId);
+        if (filters.estado) params.append('estado', filters.estado);
+
+        const otsRes = await axios.get(`${API_URL}/ots/all?${params.toString()}`, config);
+        setOrdenes(otsRes.data.ots);
+
+        if (proveedores.length === 0) {
+          const provRes = await axios.get(`${API_URL}/management/proveedores`, config);
+          setProveedores(provRes.data.data);
+        }
+        if (razonesSociales.length === 0) {
+          const rsRes = await axios.get(`${API_URL}/management/razones-sociales`, config);
+          setRazonesSociales(rsRes.data.data);
+        }
+
       } catch (err) {
-        setError('No se pudieron cargar las órdenes de trabajo.');
+        setError('No se pudieron cargar los datos.');
       } finally {
         setLoading(false);
       }
     };
-    fetchOrdenes();
-  }, [token]);
+    fetchData();
+  }, [token, filters]);
+
+  const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setFilters({ ...filters, [e.target.name]: e.target.value });
+  };
 
   const handleDelete = async (id: string) => {
     if (!confirm('¿Estás seguro de que quieres eliminar esta OT?')) return;
@@ -66,6 +95,7 @@ export default function AdminOrdenesPage() {
         link.remove();
     } catch (err) {
         alert('Error al exportar el PDF.');
+        console.error(err);
     }
   };
 
@@ -73,14 +103,27 @@ export default function AdminOrdenesPage() {
     router.push(`/admin/ordenes/editar/${id}`);
   };
 
+  // Nuevas funciones para manejar el modal
+  const handleViewImage = (imageUrl: string) => {
+    setModalImageUrl(imageUrl);
+  };
+
+  const handleCloseModal = () => {
+    setModalImageUrl(null);
+  };
+
   return (
     <div>
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Gestión de Órdenes de Trabajo</h1>
-        {/* ESTE ES EL CAMBIO IMPORTANTE: Usamos <Link> en lugar de <button> */}
         <Link href="/admin/ordenes/crear" className="px-4 py-2 font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700">
           + Crear Nueva OT
         </Link>
+      </div>
+
+      {/* Sección de Filtros */}
+      <div className="mb-8 p-4 bg-white rounded-lg shadow-md">
+        {/* ... (código de los selects de filtro) ... */}
       </div>
 
       {loading ? (
@@ -93,7 +136,13 @@ export default function AdminOrdenesPage() {
             onDelete={handleDelete} 
             onEdit={handleEdit}
             onExport={handleExport}
+            onViewImage={handleViewImage} // Pasamos la nueva función a la tabla
         />
+      )}
+
+      {/* Renderizamos el modal solo si hay una imagen seleccionada */}
+      {modalImageUrl && (
+        <ImageModal imageUrl={modalImageUrl} onClose={handleCloseModal} />
       )}
     </div>
   );

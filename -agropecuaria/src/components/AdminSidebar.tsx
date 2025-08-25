@@ -5,15 +5,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 
-// Array actualizado con TODOS los enlaces de navegación
 const navLinks = [
   { name: 'Dashboard', href: '/admin/dashboard' },
   { name: 'Órdenes de Trabajo', href: '/admin/ordenes' },
+  { name: 'Análisis de Costos', href: '/admin/analisis' },
   { name: 'Proveedores', href: '/admin/proveedores' },
   { name: 'Razones Sociales', href: '/admin/razones-sociales' },
   { name: 'Campos', href: '/admin/campos' },
   { name: 'Labores', href: '/admin/labores' },
   { name: 'Insumos', href: '/admin/insumos' },
+  { name: 'Usuarios', href: '/admin/usuarios' }, // <-- NUEVO ENLACE
 ];
 
 export default function AdminSidebar() {
@@ -24,9 +25,7 @@ export default function AdminSidebar() {
     <div className="flex flex-col w-64 h-screen px-4 py-8 bg-white border-r">
       <h2 className="text-3xl font-semibold text-gray-800">AgroApp</h2>
       <div className="flex flex-col items-center mt-6 -mx-2">
-        <p className="mx-2 mt-2 text-sm font-medium text-gray-600">
-          {user?.nombre}
-        </p>
+        <p className="mx-2 mt-2 text-sm font-medium text-gray-600">{user?.nombre}</p>
         <p className="text-xs text-gray-500">{user?.email}</p>
       </div>
 

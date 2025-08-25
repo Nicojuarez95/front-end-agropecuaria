@@ -17,6 +17,9 @@ export default function LaboresPage() {
   const [descripcion, setDescripcion] = useState('');
   const [unidadDeMedida, setUnidadDeMedida] = useState('');
   const [precioLabor, setPrecioLabor] = useState('');
+  
+  // Estado para el filtro de búsqueda
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     const fetchLabores = async () => {
@@ -50,6 +53,11 @@ export default function LaboresPage() {
     }
   };
 
+  // Filtramos los datos basándonos en el término de búsqueda
+  const filteredData = labores.filter(l =>
+    l.descripcion.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div>
       <h1 className="text-3xl font-bold mb-8">Gestión de Labores</h1>
@@ -72,6 +80,18 @@ export default function LaboresPage() {
         </form>
       </div>
       
+      {/* Filtro de Búsqueda */}
+      <div className="mb-4">
+        <input
+          type="text"
+          placeholder="Buscar por descripción..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="block w-full md:w-1/3 rounded-md border-gray-300 shadow-sm"
+        />
+      </div>
+
+      {/* Tabla para listar las labores */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <table className="min-w-full">
           <thead className="bg-gray-50">
@@ -85,7 +105,7 @@ export default function LaboresPage() {
             {loading ? (
               <tr><td colSpan={3} className="text-center py-4">Cargando...</td></tr>
             ) : (
-              labores.map((labor) => (
+              filteredData.map((labor: Labor) => (
                 <tr key={labor._id}>
                   <td className="px-6 py-4">{labor.descripcion}</td>
                   <td className="px-6 py-4">{labor.unidadDeMedida}</td>

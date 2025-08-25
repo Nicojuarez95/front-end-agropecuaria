@@ -1,16 +1,17 @@
 // ARCHIVO: src/components/AdminOTTable.tsx
 'use client';
 
-import { OrdenDeTrabajo } from '@/types'; // <-- CORREGIMOS LA RUTA DE IMPORTACIÓN
+import { OrdenDeTrabajo } from '@/types';
 
 interface AdminOTTableProps {
   ordenes: OrdenDeTrabajo[];
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onExport: (id: string) => void;
+  onViewImage: (imageUrl: string) => void; // Prop para manejar el clic en "Ver Imagen"
 }
 
-export default function AdminOTTable({ ordenes, onEdit, onDelete, onExport }: AdminOTTableProps) {
+export default function AdminOTTable({ ordenes, onEdit, onDelete, onExport, onViewImage }: AdminOTTableProps) {
   if (ordenes.length === 0) {
     return <p>No se encontraron órdenes de trabajo.</p>;
   }
@@ -41,6 +42,10 @@ export default function AdminOTTable({ ordenes, onEdit, onDelete, onExport }: Ad
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                {/* Botón condicional para ver la imagen */}
+                {ot.imagen && (
+                  <button onClick={() => onViewImage(ot.imagen!)} className="text-gray-600 hover:text-gray-900 mr-4">Ver Imagen</button>
+                )}
                 <button onClick={() => onEdit(ot._id)} className="text-indigo-600 hover:text-indigo-900 mr-4">Editar</button>
                 <button onClick={() => onDelete(ot._id)} className="text-red-600 hover:text-red-900 mr-4">Eliminar</button>
                 <button onClick={() => onExport(ot._id)} className="text-blue-600 hover:text-blue-900">PDF</button>

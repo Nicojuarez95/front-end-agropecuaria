@@ -12,11 +12,13 @@ export default function RazonesSocialesPage() {
   const { token } = useAuth();
   const [razonesSociales, setRazonesSociales] = useState<RazonSocial[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
+  
   // Estado para el formulario
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
+  
+  // Estado para el filtro de búsqueda
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Cargar los datos
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function RazonesSocialesPage() {
         const response = await axios.get(`${API_URL}/management/razones-sociales`, config);
         setRazonesSociales(response.data.data);
       } catch (err) {
-        setError('No se pudieron cargar las razones sociales.');
+        console.error('No se pudieron cargar las razones sociales.', err);
       } finally {
         setLoading(false);
       }
@@ -50,6 +52,11 @@ export default function RazonesSocialesPage() {
       alert('Error al crear la razón social.');
     }
   };
+
+  // Filtramos los datos basándonos en el término de búsqueda
+  const filteredData = razonesSociales.filter(rs =>
+    rs.nombre.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div>
@@ -73,6 +80,17 @@ export default function RazonesSocialesPage() {
         </form>
       </div>
 
+      {/* Filtro de Búsqueda */}
+      <div className="mb-4">
+        <input
+          type="text"
+          placeholder="Buscar por nombre..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="block w-full md:w-1/3 rounded-md border-gray-300 shadow-sm"
+        />
+      </div>
+
       {/* Tabla */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <table className="min-w-full">
@@ -86,7 +104,7 @@ export default function RazonesSocialesPage() {
             {loading ? (
               <tr><td colSpan={2} className="text-center py-4">Cargando...</td></tr>
             ) : (
-              razonesSociales.map(rs => (
+              filteredData.map(rs => (
                 <tr key={rs._id}>
                   <td className="px-6 py-4">{rs.nombre}</td>
                   <td className="px-6 py-4">{rs.correo || 'N/A'}</td>

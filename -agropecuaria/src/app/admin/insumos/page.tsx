@@ -18,6 +18,9 @@ export default function InsumosPage() {
   const [unidadDeMedida, setUnidadDeMedida] = useState('');
   const [precio, setPrecio] = useState('');
 
+  // Estado para el filtro de búsqueda
+  const [searchTerm, setSearchTerm] = useState('');
+
   useEffect(() => {
     const fetchInsumos = async () => {
       if (!token) return;
@@ -50,6 +53,11 @@ export default function InsumosPage() {
     }
   };
 
+  // Filtramos los datos basándonos en el término de búsqueda
+  const filteredData = insumos.filter(i =>
+    i.nombre.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div>
       <h1 className="text-3xl font-bold mb-8">Gestión de Insumos</h1>
@@ -71,7 +79,43 @@ export default function InsumosPage() {
           <button type="submit" className="px-4 py-2 font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700">Guardar Insumo</button>
         </form>
       </div>
-       {/* Aquí iría la tabla para listar los insumos */}
+      
+      {/* Filtro de Búsqueda */}
+      <div className="mb-4">
+        <input
+          type="text"
+          placeholder="Buscar por nombre..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="block w-full md:w-1/3 rounded-md border-gray-300 shadow-sm"
+        />
+      </div>
+
+      {/* Tabla para listar los insumos */}
+      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+        <table className="min-w-full">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Unidad</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Precio</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {loading ? (
+              <tr><td colSpan={3} className="text-center py-4">Cargando...</td></tr>
+            ) : (
+              filteredData.map((insumo: Insumo) => (
+                <tr key={insumo._id}>
+                  <td className="px-6 py-4">{insumo.nombre}</td>
+                  <td className="px-6 py-4">{insumo.unidadDeMedida}</td>
+                  <td className="px-6 py-4">{insumo.precio}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

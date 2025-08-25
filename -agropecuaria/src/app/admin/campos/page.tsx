@@ -19,6 +19,9 @@ export default function CamposPage() {
   const [hectareas, setHectareas] = useState('');
   const [razonSocialId, setRazonSocialId] = useState('');
 
+  // Estado para el filtro de búsqueda
+  const [searchTerm, setSearchTerm] = useState('');
+
   useEffect(() => {
     const fetchData = async () => {
       if (!token) return;
@@ -55,6 +58,11 @@ export default function CamposPage() {
     }
   };
 
+  // Filtramos los datos basándonos en el término de búsqueda
+  const filteredData = campos.filter(c =>
+    c.nombre.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div>
       <h1 className="text-3xl font-bold mb-8">Gestión de Campos</h1>
@@ -79,7 +87,41 @@ export default function CamposPage() {
           <button type="submit" className="px-4 py-2 font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700">Guardar Campo</button>
         </form>
       </div>
-      {/* Aquí iría la tabla para listar los campos */}
+      
+      {/* Filtro de Búsqueda */}
+      <div className="mb-4">
+        <input
+          type="text"
+          placeholder="Buscar por nombre..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="block w-full md:w-1/3 rounded-md border-gray-300 shadow-sm"
+        />
+      </div>
+
+      {/* Tabla para listar los campos */}
+      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+        <table className="min-w-full">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hectáreas</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {loading ? (
+              <tr><td colSpan={2} className="text-center py-4">Cargando...</td></tr>
+            ) : (
+              filteredData.map(c => (
+                <tr key={c._id}>
+                  <td className="px-6 py-4">{c.nombre}</td>
+                  <td className="px-6 py-4">{c.hectareas}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

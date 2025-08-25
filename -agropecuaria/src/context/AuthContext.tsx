@@ -12,13 +12,13 @@ interface User {
   nombre: string;
   email: string;
   role: 'ADMIN' | 'PROVEEDOR';
+  proveedorId?: string; // Hacemos que el proveedorId sea parte del usuario
 }
 
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
   token: string | null;
-  // AÑADIMOS LOS TIPOS A LOS PARÁMETROS
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   loading: boolean;
@@ -30,23 +30,60 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // Inicia en true para comprobar la sesión
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  // AÑADIMOS LOS TIPOS A LOS PARÁMETROS AQUÍ TAMBIÉN
+  // --- NUEVO useEffect para comprobar si ya hay una sesión guardada ---
+  useEffect(() => {
+    const loadUserFromStorage = async () => {
+      const storedToken = localStorage.getItem('authToken');
+      if (storedToken) {
+        try {
+          // Si hay un token, intentamos obtener los datos del usuario
+          axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+          // (Idealmente tendríamos una ruta /api/users/me para obtener el usuario)
+          // Por ahora, decodificamos el token para obtener los datos básicos
+          const decodedToken = JSON.parse(atob(storedToken.split('.')[1]));
+          setUser({
+              _id: decodedToken.id,
+              role: decodedToken.role,
+              proveedorId: decodedToken.proveedorId,
+              nombre: '', // Estos datos no están en el token, necesitaríamos una llamada a la API
+              email: '' // para obtenerlos, pero para la lógica de rutas es suficiente.
+          });
+          setToken(storedToken);
+        } catch (e) {
+          // Si el token es inválido, lo limpiamos
+          localStorage.removeItem('authToken');
+        }
+      }
+      setLoading(false);
+    };
+    loadUserFromStorage();
+  }, []);
+
   const login = async (email: string, password: string) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.post(`${API_URL}/users/login`, { email, password });
-      // CORREGIMOS LA DESESTRUCTURACIÓN PARA QUE COINCIDA CON LA RESPUESTA DEL BACKEND
-      const { _id, nombre, role, token: authToken } = response.data;
       
       if (response.data.success) {
-        const userData = { _id, nombre, email, role };
+        const { token: authToken } = response.data;
+        const decodedToken = JSON.parse(atob(authToken.split('.')[1]));
+        
+        const userData: User = {
+            _id: decodedToken.id,
+            nombre: response.data.nombre,
+            email: response.data.email,
+            role: decodedToken.role,
+            proveedorId: decodedToken.proveedorId
+        };
+
         setUser(userData);
         setToken(authToken);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
         localStorage.setItem('authToken', authToken);
         
         if (userData.role === 'ADMIN') {
@@ -66,6 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     setUser(null);
     setToken(null);
+    delete axios.defaults.headers.common['Authorization'];
     localStorage.removeItem('authToken');
     router.push('/login');
   };

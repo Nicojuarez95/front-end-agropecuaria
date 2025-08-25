@@ -16,7 +16,7 @@ export interface Campo {
     _id: string;
     nombre: string;
     hectareas: number;
-    razonSocialId: string; // O podría ser un objeto RazonSocial si lo poblamos
+    razonSocialId: string;
 }
 
 export interface Labor {
@@ -36,12 +36,22 @@ export interface Insumo {
 export interface OrdenDeTrabajo {
   _id: string;
   fecha: string;
-  campaña: string;
+  campana: string;
   estado: 'PENDIENTE' | 'FINALIZADA';
   proveedorId: Proveedor;
   razonSocialId: RazonSocial;
   campoId: Campo;
   laborId: Labor;
   hectareas: number;
+  imagen?: string;
   observaciones?: string;
+}
+
+// --- TIPO USER AÑADIDO ---
+export interface User {
+  _id: string;
+  nombre: string;
+  email: string;
+  role: 'ADMIN' | 'PROVEEDOR';
+  proveedorId?: Proveedor; // El proveedor es opcional
 }
